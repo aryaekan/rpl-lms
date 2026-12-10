@@ -1,1 +1,53 @@
+name: Playwright Tests & Jira Report
 
+on:
+  push:
+    branches: [ main, master, feat/automation-testing ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+
+      - name: Install dependencies (Root & Frontend)
+        run: |
+          npm install
+          cd frontend && npm install
+
+      - name: Install Playwright Browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Jalankan Tes Playwright
+        run: npx playwright test
+
+      - name: Upload Laporan Playwright ke GitHub
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Kirim Status ke Jira Automation
+        if: always()
+        env:
+          JIRA_WEBHOOK_URL: ${{https://api-private.atlassian.com/automation/webhooks/jira/a/265ef5c8-e384-4780-920b-de2faafb3537/01a25ef8-28f3-7515-a823-74ec6abf3787 }}
+        run: |
+          curl -X POST "$JIRA_WEBHOOK_URL" \
+            -H "Content-Type: application/json" \
+            -d '{
+              "status": "${{ job.status }}",
+              "branch": "${{ github.ref_name }}",
+              "commit": "${{ github.sha }}"
+            }'
