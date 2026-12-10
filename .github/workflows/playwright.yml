@@ -42,7 +42,7 @@ jobs:
       - name: Kirim Status ke Jira Automation
         if: always()
         env:
-          JIRA_WEBHOOK_URL: ${{https://api-private.atlassian.com/automation/webhooks/jira/a/265ef5c8-e384-4780-920b-de2faafb3537/01a25ef8-28f3-7515-a823-74ec6abf3787 }}
+          JIRA_WEBHOOK_URL: ${{ secrets.JIRA_WEBHOOK_URL }}
         run: |
           curl -X POST "$JIRA_WEBHOOK_URL" \
             -H "Content-Type: application/json" \
